@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MobileCare AI</title>
+<meta name="claude:search" content="A phone data recovery helper in English and Tamil. Pick your phone and problem, then follow large picture steps that can be read aloud.">
+<style>
+:root{color-scheme:light;--bg:#eef3ff;--card:#fff;--ink:#111a44;--hi:#4b2fd6;--glow:#00b8d9;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d1033;--card:#191d4d;--ink:#eef1ff;--hi:#8f7bff;--glow:#2ee6ff;--on:#0d1033}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d1033;--card:#191d4d;--ink:#eef1ff;--hi:#8f7bff;--glow:#2ee6ff;--on:#0d1033}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 system-ui,"Noto Sans Tamil",sans-serif}
+main{max-width:560px;margin:auto;padding:16px}
+h1{font-size:1.7rem;margin:8px 0}h2{font-size:1.2rem}
+button,select{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--hi);border-radius:14px;padding:12px;cursor:pointer}
+button[aria-pressed=true],.main{background:var(--hi);color:var(--on)}
+select{width:100%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid b{display:block;font-size:2.2rem}
+#out{margin-top:20px;background:var(--card);border:3px solid var(--glow);border-radius:20px;padding:18px;text-align:center}
+#pic{font-size:5rem}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+</style>
+</head>
+<body><main>
+<div class="row" style="justify-content:space-between;align-items:center"><h1>🤖 MobileCare AI</h1><button id="lang">தமிழ்</button></div>
+<h2 id="q1"></h2><select id="phone" aria-label="Phone"><option value="samsung">Samsung</option><option value="vivo">Vivo / iQOO</option><option value="oppo">Oppo / Realme</option><option value="mi">Redmi / Xiaomi / Poco</option><option value="oneplus">OnePlus</option><option value="a">Other Android</option><option value="i">iPhone</option></select>
+<h2 id="q2"></h2><div class="grid" id="probs"></div>
+<section id="out" hidden>
+<div id="pic"></div><p id="count"></p><p id="text" style="font-size:1.3rem" aria-live="polite"></p>
+<div class="row"><button id="prev">⬅️</button><button id="say">🔊</button><button id="play" class="main">▶️</button><button id="next">➡️</button></div>
+</section>
+</main>
+<script>
+// each step: [picture, English, Tamil, iPhone English, iPhone Tamil]
+const P=[
+["🖼️","Deleted photos","அழிந்த போட்டோ",[
+["🗑️","Open Google Photos or Gallery. Open Bin or Trash.","Google Photos அல்லது Gallery திறக்கவும். Bin அல்லது Trash திறக்கவும்.","Open Photos. Open Recently Deleted.","Photos திறக்கவும். Recently Deleted திறக்கவும்."],
+["👆","Press and hold your photo. Tap Restore.","போட்டோவை அழுத்திப் பிடிக்கவும். Restore தொடவும்.","Select your photo. Tap Recover.","போட்டோவை தேர்வு செய்யவும். Recover தொடவும்."],
+["☁️","Not there? Check photos.google.com with your Gmail.","இல்லையா? உங்கள் Gmail மூலம் photos.google.com பார்க்கவும்.","Not there? Check icloud.com/photos.","இல்லையா? icloud.com/photos பார்க்கவும்."]]],
+["📍","Lost or stolen","போன் தொலைந்தது",[
+["💻","On another phone, open android.com/find and sign in.","வேறு போனில் android.com/find திறந்து உள்நுழையவும்.","Open icloud.com/find and sign in.","icloud.com/find திறந்து உள்நுழையவும்."],
+["🔒","Lock the phone or play a sound. Do not go alone to get it.","போனை Lock செய்யவும் அல்லது ஒலி எழுப்பவும். தனியாக தேடிப் போக வேண்டாம்.","Turn on Lost Mode. Do not go alone to get it.","Lost Mode ஆன் செய்யவும். தனியாக தேடிப் போக வேண்டாம்."],
+["👮","Give a police complaint. Then block the phone at ceir.gov.in.","போலீஸில் புகார் கொடுக்கவும். பிறகு ceir.gov.in-ல் போனை Block செய்யவும்."]]],
+["👤","Lost contacts","நம்பர்கள் அழிந்தது",[
+["🌐","Open contacts.google.com with your Gmail.","உங்கள் Gmail மூலம் contacts.google.com திறக்கவும்.","Open icloud.com and sign in.","icloud.com திறந்து உள்நுழையவும்."],
+["♻️","Open Trash and recover the numbers.","Trash திறந்து நம்பர்களை மீட்கவும்.","Open Data Recovery, then Restore Contacts.","Data Recovery-ல் Restore Contacts தேர்வு செய்யவும்."]]],
+["💧","Fell in water","தண்ணீரில் விழுந்தது",[
+["📴","Switch it off now. Do not charge it.","உடனே Switch off செய்யவும். Charge போட வேண்டாம்."],
+["🧻","Wipe the outside. No heat, no hair dryer, no rice.","வெளியே துடைக்கவும். சூடு, Hair dryer, அரிசி வேண்டாம்."],
+["🏪","Take it to a service centre today.","இன்றே Service centre கொண்டு செல்லவும்."]]],
+["📱","Broken screen","ஸ்கிரீன் உடைந்தது",[
+["🔌","If the phone still rings, your data is likely safe.","போன் சத்தம் வந்தால், உங்கள் தகவல்கள் பெரும்பாலும் பாதுகாப்பாக இருக்கும்."],
+["🏪","Ask the service centre to change the screen and not erase data.","தகவலை அழிக்காமல் ஸ்கிரீன் மாற்றச் சொல்லவும்."]]],
+["🔑","Forgot password","பாஸ்வேர்ட் மறந்தது",[
+["⚠️","Do not reset the phone. Reset deletes everything on it.","Reset செய்ய வேண்டாம். Reset செய்தால் போனில் உள்ள எல்லாம் அழியும்."],
+["🧾","Take your bill and ID to the brand service centre.","Bill மற்றும் ID எடுத்து கம்பெனி Service centre செல்லவும்."]]]];
+const $=id=>document.getElementById(id);
+// Gallery path to deleted photos, per brand
+const G={samsung:["Gallery → ☰ Menu → Trash","Recycle bin"],vivo:["Albums → Recently deleted",""],oppo:["Photos → Albums → Recently deleted",""],mi:["Gallery → Albums → Recently deleted","Trash bin"],oneplus:["Photos → Collections → Recently deleted",""]};
+let ta=0,p=null,s=0,timer=0,playing=false;
+function step(){const x=P[p][3][s],i=$("phone").value=="i"&&x[3];let t=i?x[3+ta]:x[1+ta];const k=$("phone").value,g=G[k];
+if(p===0&&s===0&&g){const w=g[0]+(g[1]?" ("+g[1]+")":"");t=ta?"Gallery திறந்து இந்த வழியில் செல்லவும்: "+w:"Open your gallery app and go to: "+w}
+if(p===1&&s===0&&k==="samsung")t+=ta?" Samsung கணக்கு இருந்தால் samsungfind.samsung.com பார்க்கவும்.":" With a Samsung account, you can also use samsungfind.samsung.com.";
+return{pic:x[0],text:t}}
+function stop(){playing=false;clearTimeout(timer);window.speechSynthesis&&speechSynthesis.cancel();$("play").textContent="▶️"}
+function speak(done){if(!window.speechSynthesis)return done&&(timer=setTimeout(done,5000));speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(step().text);u.lang=ta?"ta-IN":"en-IN";u.rate=.85;if(done)u.onend=u.onerror=()=>{if(playing)timer=setTimeout(done,1500)};speechSynthesis.speak(u)}
+function draw(){
+$("q1").textContent=ta?"1. உங்கள் போன் எது?":"1. Which phone?";
+$("q2").textContent=ta?"2. என்ன பிரச்சனை?":"2. What happened?";
+$("lang").textContent=ta?"English":"தமிழ்";
+$("probs").innerHTML="";
+P.forEach((q,i)=>{const b=document.createElement("button");b.innerHTML="<b>"+q[0]+"</b>"+q[1+ta];b.setAttribute("aria-pressed",i===p);b.onclick=()=>{stop();p=i;s=0;draw();$("out").scrollIntoView({behavior:"smooth"})};$("probs").append(b)});
+$("out").hidden=p===null;if(p===null)return;
+const x=step();$("pic").textContent=x.pic;$("text").textContent=x.text;$("count").textContent=(s+1)+" / "+P[p][3].length}
+function go(d){stop();s=Math.max(0,Math.min(P[p][3].length-1,s+d));draw()}
+function auto(){draw();speak(()=>{if(s<P[p][3].length-1){s++;auto()}else stop()})}
+$("prev").onclick=()=>go(-1);$("next").onclick=()=>go(1);
+$("say").onclick=()=>{stop();speak()};
+$("play").onclick=()=>{if(playing)return stop();stop();playing=true;s=0;$("play").textContent="⏸️";auto()};
+$("lang").onclick=()=>{stop();ta=1-ta;draw()};
+$("phone").onchange=()=>{stop();s=0;draw()};
+draw();
+</script>
+</body>
+</html>
